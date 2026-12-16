@@ -1,0 +1,75 @@
+#include <stdio.h>
+#include <sys/file.h>
+#include <string.h>
+
+#include "list.h"
+
+DEF_LIST(LCh, char, lch)
+DEF_LIST(LLCh, LCh*, llch)
+
+bool
+isTree(LLCh *lns, int row, int col)
+{
+    if (row < 1 || row >= lns->len) return false;
+    if (col >= lns->items[0]->len) return false;
+    return lns->items[row]->items[col] == '#';
+}
+
+int
+getSquares(LLCh *lns, int y1, int x1, int rows, int cols)
+{
+    int x2, squares;
+    squares = 0;
+    for (x2 = x1 + 1; x2 < cols; x2++) {
+        if (isTree(lns, y1, x2)
+                && isTree(lns, y1 + (x2 - x1), x1)
+                && isTree(lns, y1 + (x2 - x1), x2))
+            squares += 1;
+    }
+    return squares;
+}
+
+int main(void)
+{
+    LLCh *lns;
+    LCh *ln;
+    FILE *fp;
+    int squares, ln_i, i, rows, cols;
+    char ch;
+
+    squares = 0;
+    ln_i = 0;
+    lns = initLLCh(); 
+
+    // create grid
+    fp = fopen("input.txt", "r");
+    ln = initLCh();
+    while ((ch = fgetc(fp)) != EOF) {
+        if (ch == '\n') {
+            ln_i++;
+            llchPush(lns, ln);
+            ln = initLCh();
+        } else {
+            lchPush(ln, ch);
+        }
+    }
+    rows = lns->len;
+    cols = lns->items[0]->len;
+
+    for (ln_i = 0; ln_i < rows; ln_i++) {
+        for (i = 0; i < cols; i++) {
+            if (isTree(lns, ln_i, i)) {
+                squares += getSquares(lns, ln_i, i, rows, cols);
+            }
+        }
+    }
+
+    // free grid
+    for (i = 0; i < lns->len; i++)
+        freeLCh(lns->items[i]);
+    freeLLCh(lns);
+
+    printf("%d\n", squares);
+
+    return squares;
+}
